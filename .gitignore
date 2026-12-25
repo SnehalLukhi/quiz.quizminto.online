@@ -1,0 +1,25 @@
+# Duplicate copies, e.g. "index (2).html"
+* (2)
+* (2).*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Local tools and settings
+.claude/settings.local.json
+node_modules/
+
+# Secrets, logs, backups
+.env
+.env.*
+*.log
+*.bak
+*.tmp
+*.zip
