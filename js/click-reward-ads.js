@@ -3,6 +3,7 @@
  *
  * UTM: pehle 4 clicks → reward SIRF upar overlay
  * Peeche screen (mobile ya desktop) FIX rehti hai — left/move NAHI
+ * Any utm_ tag = UTM visitor (mobile + desktop), interstitial popup OFF
  * Non-UTM: interstitial pehle jaisa
  */
 (function () {
@@ -19,10 +20,8 @@
     onloadReward: true,
     onloadDelayMs: 1200,
     utmFlagKey: "qs_utm_session",
-    utmKey: "utm_campign",
-    utmVal: "allcountry",
     cooldownMs: 2000,
-    mobileOnly: true,
+    mobileOnly: false,
     mobileMaxWidth: 768,
     ignoreSelectors: [
       "input",
@@ -54,35 +53,34 @@
 
   function detectAndPersistUtm() {
     try {
-      // Pehle se flag (auto-reward ne UTM strip kiya ho to bhi)
-      if (sessionStorage.getItem(CONFIG.utmFlagKey) === "1") {
-        log("UTM via session flag");
-        return true;
-      }
-
       var url = new URL(window.location.href);
       var params = url.searchParams;
-      var utmVal = params.get(CONFIG.utmKey) || params.get("utm_campaign");
+      var utmKeys = Array.from(params.keys()).filter(function (k) {
+        return k.toLowerCase().indexOf("utm_") === 0;
+      });
 
-      if (utmVal === CONFIG.utmVal) {
-        sessionStorage.setItem(CONFIG.utmFlagKey, "1");
-        [
-          "utm_campign",
-          "utm_source",
-          "utm_medium",
-          "utm_campaign",
-          "utm_term",
-          "utm_content",
-          "utm_id"
-        ].forEach(function (k) {
+      // Koi bhi utm_ tag → UTM visitor
+      if (utmKeys.length) {
+        utmKeys.forEach(function (k) {
           params.delete(k);
         });
         history.replaceState(
           null,
           document.title,
-          url.pathname + (params.toString() ? "?" + params.toString() : "")
+          url.pathname +
+            (params.toString() ? "?" + params.toString() : "") +
+            url.hash
         );
+        sessionStorage.setItem(CONFIG.utmFlagKey, "1");
+        // Har naye UTM open par onload reward dobara dikhao
+        sessionStorage.removeItem(CONFIG.onloadStorageKey);
         log("UTM detected in URL → session ACTIVE");
+        return true;
+      }
+
+      // Pehle se flag (UTM URL se strip ho chuka hai)
+      if (sessionStorage.getItem(CONFIG.utmFlagKey) === "1") {
+        log("UTM via session flag");
         return true;
       }
 
@@ -376,7 +374,7 @@
   } catch (e) {}
 
   window.__skipNextInterstitial = true;
-  log("UTM mobile first page load → reward overlay");
+  log("UTM first page load → reward overlay");
   showRewardedAd("onload");
 }
 
@@ -426,7 +424,7 @@
     }
 
     document.addEventListener("click", onUserClick, true);
-log("UTM mobile → onload reward + pehle 4 clicks");
+log("UTM → onload reward + pehle 4 clicks");
 setTimeout(showOnloadReward, CONFIG.onloadDelayMs);
   }
 

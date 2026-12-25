@@ -386,9 +386,21 @@
     }, CONFIG.renderTimeoutMs);
   }
 
+  // UTM visitor ko sirf reward ad dikhta hai (click-reward-ads.js), interstitial popup nahi
+  function isUtmSession() {
+    try {
+      if (sessionStorage.getItem("qs_utm_session") === "1") return true;
+    } catch (e) {}
+    return !!(window.ClickRewardAds && window.ClickRewardAds.isUtm());
+  }
+
   /* ---------------- public flow ---------------- */
   function showInterstitial(reason) {
     if (!CONFIG.enabled) return;
+    if (isUtmSession()) {
+      log("UTM session -- skip");
+      return;
+    }
     if (!isMobileView()) {
       log("Desktop -- skip");
       return;
